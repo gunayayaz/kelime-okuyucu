@@ -1,0 +1,10 @@
+{
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "kelime-okuyucu.vercel.app" }],
+      "destination": "https://readingbuddy-app.vercel.app/:path*",
+      "permanent": true
+    }
+  ]
+}
