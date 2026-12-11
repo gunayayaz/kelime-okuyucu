@@ -5,6 +5,15 @@
 <title>Reading Buddy</title>
 <meta name="claude:search" content="Reading helper: upload a PDF or paste text, tap any word and a small popup shows its translation in a chosen language plus example sentences. Similar to the iPhone look-up feature but minimal. Works on phones.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#faf8f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17150f" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Reading Buddy">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <style>
 :root{--bg:#faf8f4;--fg:#1f1d1a;--muted:#6f6a62;--card:#fff;--line:#e4dfd6;--acc:#b4441f;--accfg:#fff;--hl:#fde7c8;
@@ -266,6 +275,9 @@ $('file').onchange=e=>{const f=e.target.files[0];if(f)loadPdf(f);e.target.value=
 $('pasteBtn').onclick=()=>{const on=$('paste').style.display!=='block';$('paste').style.display=on?'block':'none';$('go').style.display=on?'inline-block':'none';if(on)$('paste').focus();};
 $('go').onclick=()=>{const t=$('paste').value.trim();if(t){startReading();reader.textContent='';addPage(t);$('paste').style.display='none';$('go').style.display='none';}};
 addPage(SAMPLE);
+</script>
+<script>
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body>
 </html>
