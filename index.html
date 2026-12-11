@@ -37,7 +37,7 @@ label.pick:focus-within{outline:2px solid var(--fg);outline-offset:2px}
 h1{font-size:20px;margin:0;font-weight:800;white-space:nowrap;color:var(--acc)}
 button,select{font:15px system-ui,-apple-system,sans-serif;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;white-space:nowrap}
 button.pri{background:var(--acc);color:var(--accfg);border-color:var(--acc);font-weight:700}
-#wordsBtn{padding:4px 12px;font-size:14px}
+#wordsBtn,#installBtn{padding:4px 12px;font-size:14px}
 #wordsBtn[aria-expanded="true"]{border-color:var(--acc);color:var(--acc)}
 .count{display:inline-block;min-width:18px;margin-left:4px;padding:0 5px;border-radius:9px;background:var(--acc);color:var(--accfg);font-size:12px;font-weight:700;line-height:18px;text-align:center}
 @media (max-width:620px){
@@ -81,6 +81,7 @@ main{max-width:680px;margin:0 auto;padding:18px 18px 40vh}
   <div class="mid">
     <h1>Reading Buddy</h1>
     <button id="wordsBtn" hidden aria-expanded="false" aria-controls="words">Words<span class="count" id="count">0</span></button>
+    <button id="installBtn" hidden>Install app</button>
   </div>
   <div class="acts">
     <button class="pri" id="pdfBtn">Add PDF</button>
@@ -278,6 +279,26 @@ addPage(SAMPLE);
 </script>
 <script>
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+// ---- install button ----
+(()=>{
+  const btn=$('installBtn');
+  const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  if(installed())return;
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  let prompt=null;
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;btn.hidden=false;});
+  addEventListener('appinstalled',()=>{prompt=null;btn.hidden=true;});
+  if(ios)btn.hidden=false;
+  btn.onclick=async()=>{
+    if(prompt){
+      prompt.prompt();
+      const {outcome}=await prompt.userChoice;
+      prompt=null;if(outcome==='accepted')btn.hidden=true;
+    }else{
+      show('Add to Home Screen','Tap the Share button (the square with an arrow) in Safari, then choose “Add to Home Screen” and tap Add. Reading Buddy will open like an app from your home screen.');
+    }
+  };
+})();
 </script>
 </body>
 </html>
