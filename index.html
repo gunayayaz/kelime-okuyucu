@@ -5,6 +5,15 @@
 <title>Reading Buddy</title>
 <meta name="claude:search" content="Reading helper: upload a PDF or paste text, tap any word and a small popup shows its translation in a chosen language plus example sentences. Similar to the iPhone look-up feature but minimal. Works on phones.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#faf8f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17150f" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Reading Buddy">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <style>
 :root{--bg:#faf8f4;--fg:#1f1d1a;--muted:#6f6a62;--card:#fff;--line:#e4dfd6;--acc:#b4441f;--accfg:#fff;--hl:#fde7c8;
@@ -28,7 +37,7 @@ label.pick:focus-within{outline:2px solid var(--fg);outline-offset:2px}
 h1{font-size:20px;margin:0;font-weight:800;white-space:nowrap;color:var(--acc)}
 button,select{font:15px system-ui,-apple-system,sans-serif;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;white-space:nowrap}
 button.pri{background:var(--acc);color:var(--accfg);border-color:var(--acc);font-weight:700}
-#wordsBtn{padding:4px 12px;font-size:14px}
+#wordsBtn,#installBtn{padding:4px 12px;font-size:14px}
 #wordsBtn[aria-expanded="true"]{border-color:var(--acc);color:var(--acc)}
 .count{display:inline-block;min-width:18px;margin-left:4px;padding:0 5px;border-radius:9px;background:var(--acc);color:var(--accfg);font-size:12px;font-weight:700;line-height:18px;text-align:center}
 @media (max-width:620px){
@@ -72,6 +81,7 @@ main{max-width:680px;margin:0 auto;padding:18px 18px 40vh}
   <div class="mid">
     <h1>Reading Buddy</h1>
     <button id="wordsBtn" hidden aria-expanded="false" aria-controls="words">Words<span class="count" id="count">0</span></button>
+    <button id="installBtn" hidden>Install app</button>
   </div>
   <div class="acts">
     <button class="pri" id="pdfBtn">Add PDF</button>
@@ -266,6 +276,29 @@ $('file').onchange=e=>{const f=e.target.files[0];if(f)loadPdf(f);e.target.value=
 $('pasteBtn').onclick=()=>{const on=$('paste').style.display!=='block';$('paste').style.display=on?'block':'none';$('go').style.display=on?'inline-block':'none';if(on)$('paste').focus();};
 $('go').onclick=()=>{const t=$('paste').value.trim();if(t){startReading();reader.textContent='';addPage(t);$('paste').style.display='none';$('go').style.display='none';}};
 addPage(SAMPLE);
+</script>
+<script>
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+// ---- install button ----
+(()=>{
+  const btn=$('installBtn');
+  const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  if(installed())return;
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  let prompt=null;
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;btn.hidden=false;});
+  addEventListener('appinstalled',()=>{prompt=null;btn.hidden=true;});
+  if(ios)btn.hidden=false;
+  btn.onclick=async()=>{
+    if(prompt){
+      prompt.prompt();
+      const {outcome}=await prompt.userChoice;
+      prompt=null;if(outcome==='accepted')btn.hidden=true;
+    }else{
+      show('Add to Home Screen','Tap the Share button (the square with an arrow) in Safari, then choose “Add to Home Screen” and tap Add. Reading Buddy will open like an app from your home screen.');
+    }
+  };
+})();
 </script>
 </body>
 </html>
