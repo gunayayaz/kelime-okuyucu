@@ -1,4 +1,4 @@
-// TEMPORARY: preview-only check of the real cache; removed before merge. Never calls Claude.
+// TEMPORARY: preview-only check of the real cache; removed before merge. Never calls Claude. Second instance.
 import { getCache } from '@vercel/functions';
 import { takeWord } from './_limit.js';
 const boot = Date.now();
