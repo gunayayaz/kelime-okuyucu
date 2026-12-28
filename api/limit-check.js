@@ -1,22 +1,17 @@
 // TEMPORARY: preview-only check of the real cache; removed before merge. Never calls Claude.
 import { getCache } from '@vercel/functions';
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+import { takeWord } from './_limit.js';
+const boot = Date.now();
 export default async function handler(req, res) {
   if (process.env.VERCEL_ENV !== 'preview') return res.status(404).end();
-  const errors = [], orig = console.error;
-  console.error = (...a) => { errors.push(a.map(String).join(' ').slice(0, 200)); };
-  const cache = getCache(), key = 'rb-check', t0 = Date.now(), log = [];
-  log.push(['persisted from last call', await cache.get(key)]);
-  const base = Date.now();
-  for (const wait of [0, 50, 300, 1000, 3000]) {
-    await cache.set(key, base + wait, { ttl: 86400 });
-    const set = Date.now(); await sleep(wait);
-    log.push([`read ${wait}ms after write`, (await cache.get(key)) === base + wait, Date.now() - set]);
-  }
-  await cache.set('rb-check-fresh-' + base, 7, { ttl: 86400 });
-  log.push(['new key read at once', await cache.get('rb-check-fresh-' + base)]);
-  console.error = orig;
-  const ctx = globalThis[Symbol.for('@vercel/request-context')]?.get?.() || {};
+  const cookieId = '00000000-0000-4000-8000-000000000002';
+  const fake = { headers: { cookie: 'rb-id=' + cookieId, 'x-real-ip': '192.0.2.2' } };
+  const key = `rb-limit:${new Date().toISOString().slice(0, 10)}:id:${cookieId}`;
+  const cache = getCache(), seen = [await cache.get(key)], results = [];
+  for (let i = 0; i < 20; i++) { results.push((await takeWord(fake, res)).blocked || 'ok'); seen.push(await cache.get(key)); }
+  // same writes, without takeWord
+  const plain = [await cache.get('rb-plain')];
+  for (let i = 0; i < 5; i++) { await cache.set('rb-plain', (Number(await cache.get('rb-plain')) || 0) + 1, { ttl: 86400 }); plain.push(await cache.get('rb-plain')); }
   res.setHeader('Cache-Control', 'no-store');
-  return res.status(200).json({ log, errors, ctxKeys: Object.keys(ctx), endpointSet: !!process.env.RUNTIME_CACHE_ENDPOINT, headersSet: !!process.env.RUNTIME_CACHE_HEADERS, ms: Date.now() - t0 });
+  return res.status(200).json({ boot, setCookie: res.getHeader('set-cookie') || null, results: results.join(' '), seen, plain });
 }
