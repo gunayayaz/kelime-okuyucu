@@ -1,0 +1,11 @@
+{
+  "name": "reading-buddy",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@vercel/functions": "^4.0.8"
+  }
+}

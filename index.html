@@ -257,7 +257,10 @@ async function lookup(range){
   try{
     const res=await fetch('/api/translate',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({word,context,from,to}),signal:c.signal});
-    if(res.status===429)throw {code:'rate_limited'};
+    if(res.status===429){
+      const b=await res.json().catch(()=>null);
+      throw {code:b&&b.error==='daily_limit'?'daily_'+b.scope:'rate_limited'};
+    }
     if(!res.ok)throw {code:'fail'};
     const r=await res.json();
     if(!r||typeof r.translation!=='string')throw {code:'fail'};
@@ -266,8 +269,16 @@ async function lookup(range){
   }catch(e){
     if(e&&e.name==='AbortError')return;
     if(cur!==span)return;
-    show(word,e&&e.code==='rate_limited'?'Too many requests, please wait a moment.':'Could not get a translation, please try again.');
+    show(word,errorText(e&&e.code));
   }
+}
+function errorText(code){
+  if(code==='rate_limited')return 'Too many requests, please wait a moment.';
+  if(code==='daily_person'||code==='daily_network'){
+    const at=new Date(new Date().setUTCHours(24,0,0,0)).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});   // limits reset at 00:00 UTC
+    return (code==='daily_person'?'You have looked up 50 new words today, which is the daily limit.':'The daily limit for your internet connection has been reached.')+' You can look up new words again after '+at+'.';
+  }
+  return 'Could not get a translation, please try again.';
 }
 
 document.addEventListener('click',e=>{

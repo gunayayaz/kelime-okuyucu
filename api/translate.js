@@ -1,5 +1,7 @@
 // Vercel serverless function: page -> here -> Claude API
 // The API key lives only on the server (ANTHROPIC_API_KEY), never in the page.
+import { takeWord } from './_limit.js';
+
 const LANGS = ['English', 'Turkish', 'German', 'Dutch', 'French', 'Spanish'];
 
 export default async function handler(req, res) {
@@ -18,8 +20,18 @@ export default async function handler(req, res) {
     `the first a short, simple sentence (beginner level), the second an intermediate-level sentence. ` +
     `Reply with ONLY JSON: {"translation":"...","examples":[{"sentence":"...","translation":"..."},{"sentence":"...","translation":"..."}]}`;
 
+  // If the counter itself is down, translating still works.
+  const slot = await takeWord(req, res).catch(() => ({}));
+  if (slot.blocked) return res.status(429).json({ error: 'daily_limit', scope: slot.blocked });
+  // If Claude could not be reached, the word is given back.
+  const fail = status => {
+    slot.refund?.();
+    return res.status(status).end();
+  };
+
+  let r;
   try {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
+    r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -32,7 +44,14 @@ export default async function handler(req, res) {
         messages: [{ role: 'user', content: prompt }],
       }),
     });
-    if (!r.ok) return res.status(r.status === 429 ? 429 : 502).end();
+    if (!r.ok) return fail(r.status === 429 ? 429 : 502);
+  } catch (e) {
+    return fail(502);
+  }
+
+  // From here on Claude has answered and been paid for, so the word counts even if the reply is unusable.
+  await slot.keep?.().catch(() => {});
+  try {
     const data = await r.json();
     const text = (data.content || []).map(c => c.text || '').join('');
     const m = text.match(/\{[\s\S]*\}/);
