@@ -24,8 +24,8 @@ export default async function handler(req, res) {
   const slot = await takeWord(req, res).catch(() => ({}));
   if (slot.blocked) return res.status(429).json({ error: 'daily_limit', scope: slot.blocked });
   // If Claude could not be reached, the word is given back.
-  const fail = async status => {
-    await slot.refund?.().catch(() => {});
+  const fail = status => {
+    slot.refund?.();
     return res.status(status).end();
   };
 
@@ -44,12 +44,13 @@ export default async function handler(req, res) {
         messages: [{ role: 'user', content: prompt }],
       }),
     });
-    if (!r.ok) return await fail(r.status === 429 ? 429 : 502);
+    if (!r.ok) return fail(r.status === 429 ? 429 : 502);
   } catch (e) {
     return fail(502);
   }
 
   // From here on Claude has answered and been paid for, so the word counts even if the reply is unusable.
+  await slot.keep?.().catch(() => {});
   try {
     const data = await r.json();
     const text = (data.content || []).map(c => c.text || '').join('');
